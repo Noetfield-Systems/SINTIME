@@ -15,14 +15,24 @@ jobs:
         with:
           node-version: '24'
       - run: node --test wildcrew/crew.test.mjs wildcrew/extensions/wildcrew-context/bounded.test.mjs wildcrew/studio/studio.test.mjs
+      - name: Browser end-to-end regression
+        run: |
+          npm install --prefix wildcrew/studio --no-package-lock --no-save playwright@1.65.2
+          wildcrew/studio/node_modules/.bin/playwright install --with-deps chromium
+          node wildcrew/studio/browser-smoke.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wildcrew-ui-evidence
+          path: ui-evidence/
+          retention-days: 14
       - run: |
           mkdir -p dist
-          git archive --format=tar.gz --prefix=WildCrew-Studio/ --output=dist/WildCrew-Studio-v0.3.0.tar.gz HEAD wildcrew
+          git archive --format=tar.gz --prefix=WildCrew-Studio/ --output=dist/WildCrew-Studio-v0.4.0.tar.gz HEAD wildcrew
           cd dist
-          sha256sum WildCrew-Studio-v0.3.0.tar.gz > SHA256SUMS
+          sha256sum WildCrew-Studio-v0.4.0.tar.gz > SHA256SUMS
       - name: Publish preview
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          if gh release view wildcrew-dev-v0.3.0 >/dev/null 2>&1; then exit 0; fi
-          gh release create wildcrew-dev-v0.3.0 dist/WildCrew-Studio-v0.3.0.tar.gz dist/SHA256SUMS --target "$GITHUB_SHA" --prerelease --title 'WildCrew Studio v0.3.0' --notes 'Local browser workspace with stale-lock recovery, local file import and Markdown export for document review through existing Ollama. Requires Node 22+ and installed Ollama model. Verified quote/schema checks, bounded repair, local history and JSON export. CI uses provider fixtures. No native binary, target hardware qualification, or full upstream history import claimed.'
+          if gh release view wildcrew-dev-v0.4.0 >/dev/null 2>&1; then exit 0; fi
+          gh release create wildcrew-dev-v0.4.0 dist/WildCrew-Studio-v0.4.0.tar.gz dist/SHA256SUMS --target "$GITHUB_SHA" --prerelease --title 'WildCrew Studio v0.4.0' --notes 'Local browser workspace with one-click Mac launcher, stale-lock recovery, local file import and Markdown export for document review through existing Ollama. Requires Node 22+ and installed Ollama model. Verified quote/schema checks, bounded repair, local history and JSON export. CI uses provider fixtures. No native binary, target hardware qualification, or full upstream history import claimed.'

@@ -4,6 +4,7 @@ import {resolve,join,dirname} from "node:path";
 import {fileURLToPath} from "node:url";
 import {randomUUID,randomBytes,timingSafeEqual} from "node:crypto";
 import {homedir} from "node:os";
+import {spawn} from "node:child_process";
 import {contract,review} from "./review.mjs";
 import {models,localCall} from "./local.mjs";
 const assets=dirname(fileURLToPath(import.meta.url));
@@ -55,4 +56,5 @@ export async function studio({root=join(homedir(),".wildcrew","studio"),port=188
 }
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const {origin}=await studio({port:Number(process.env.WILDCREW_STUDIO_PORT??18808)});console.log("WildCrew Studio: "+origin+"\nOpen in your browser. Ctrl+C stops Studio; completed receipts remain on disk.");
+ if(process.argv.includes("--open")){const command=process.platform==="darwin"?"open":process.platform==="linux"?"xdg-open":null;if(command){const child=spawn(command,[origin],{stdio:"ignore",detached:true});child.on("error",()=>console.log("Open "+origin+" manually."));child.unref()}}
 }

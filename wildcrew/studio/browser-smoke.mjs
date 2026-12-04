@@ -1,0 +1,35 @@
+import assert from "node:assert/strict";
+import {mkdtemp,rm,mkdir,readFile} from "node:fs/promises";
+import {join} from "node:path";
+import {tmpdir} from "node:os";
+import {chromium} from "playwright";
+import {studio} from "./server.mjs";
+const root=await mkdtemp(join(tmpdir(),"wc-ui-"));
+const result={answer:JSON.stringify({findings:[{quote:"The delivery deadline is Friday.",finding:"Deadline stated."}]})};
+const s=await studio({root,port:0,provider:{models:async()=>[{name:"browser-fixture",bytes:1000000}],call:async()=>result}});
+const browser=await chromium.launch({headless:true});
+const output=process.env.WILDCREW_SCREENSHOTS??"ui-evidence";
+await mkdir(output,{recursive:true});
+try{
+ const page=await browser.newPage({viewport:{width:1440,height:1000},acceptDownloads:true});
+ const errors=[];page.on("pageerror",e=>errors.push(e.message));
+ await page.goto(s.origin);await page.locator("#model option").first().waitFor();
+ await page.locator("#theme").click();assert.equal(await page.locator("html").getAttribute("data-theme"),"light");
+ await page.screenshot({path:join(output,"studio-light.png"),fullPage:true});
+ await page.locator("#theme").click();
+ await page.locator("#sourcefile").setInputFiles({name:"example.txt",mimeType:"text/plain",buffer:Buffer.from("The delivery deadline is Friday. The budget is 500 dollars.")});
+ await page.locator("#source").waitFor();
+ await page.waitForFunction(()=>document.getElementById("source").value.includes("Friday"));
+ await page.locator("#concurrency").selectOption("2");
+ await page.locator("#run").click();
+ await page.locator("#export").waitFor({state:"visible",timeout:30000});
+ assert.equal(await page.locator("#findings article").count(),3);
+ await page.screenshot({path:join(output,"studio-results.png"),fullPage:true});
+ const d1=page.waitForEvent("download");await page.locator("#export").click();const json=JSON.parse(await readFile(await (await d1).path(),"utf8"));assert.equal(json.status,"quotes_verified");
+ const d2=page.waitForEvent("download");await page.locator("#markdown").click();assert.match(await readFile(await (await d2).path(),"utf8"),/Deadline stated/);
+ await page.reload();await page.locator("#history button").first().waitFor();await page.locator("#history button").first().click();await page.locator("#export").waitFor({state:"visible"});
+ await page.setViewportSize({width:390,height:844});await page.screenshot({path:join(output,"studio-mobile.png"),fullPage:true});
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1));
+ assert.deepEqual(errors,[]);
+ console.log("Browser journey passed: model list, theme, file import, mission, quote results, JSON/Markdown downloads, persisted history, mobile layout.");
+}finally{await browser.close();await new Promise(r=>s.server.close(r));await rm(root,{recursive:true,force:true})}
