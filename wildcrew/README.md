@@ -1,5 +1,7 @@
 # WildCrew — Intelligence Unleashed
-Your agents. Your machine. Your rules.
+
+**Canonical product: native agent desktop, derived from OpenClaw.** See [desktop build track](desktop/README.md). The browser document review workspace is an optional utility, not the WildCrew desktop application. Native DMG publication requires successful packaging and verification.
+
 
 Start the standalone local document-review workspace: `bash wildcrew/start-studio.sh`, then open http://127.0.0.1:18808. See [Studio guide](STUDIO.md). Uses your installed Ollama model, no Gateway required for this bounded workflow.
 

@@ -10,13 +10,13 @@ concurrency: upstream-import
 jobs:
   import:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Preserve ancestry on separate branch
+      - name: Incremental ancestry-preserving import
         run: |
           git config user.name 'WildCrew upstream import'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          bash wildcrew/import-upstream.sh
+          python3 wildcrew/import-upstream-incremental.py
