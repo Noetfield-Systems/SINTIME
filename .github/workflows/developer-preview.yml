@@ -1,0 +1,29 @@
+name: Publish developer preview
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/developer-preview.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test wildcrew/crew.test.mjs wildcrew/extensions/wildcrew-context/bounded.test.mjs
+      - name: Package tested development source
+        run: |
+          mkdir -p dist
+          git archive --format=tar.gz --prefix=WildCrew-developer-preview/ --output=dist/WildCrew-developer-preview-v0.1.0.tar.gz HEAD wildcrew
+          cd dist
+          sha256sum WildCrew-developer-preview-v0.1.0.tar.gz > SHA256SUMS
+      - name: Publish immutable prerelease candidate
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view wildcrew-dev-v0.1.0 >/dev/null 2>&1; then echo 'Release exists; do not replace'; exit 0; fi
+          gh release create wildcrew-dev-v0.1.0 dist/WildCrew-developer-preview-v0.1.0.tar.gz dist/SHA256SUMS --target "$GITHUB_SHA" --prerelease --title 'WildCrew Developer Preview v0.1.0' --notes 'Tested development source: Gateway client, context extension and hardware qualification utilities. Requires a separately configured compatible Gateway and local model. Not a complete OpenClaw-derived distribution, native desktop binary, or evidence of live multi-agent inference. Upstream history import remains pending.'
