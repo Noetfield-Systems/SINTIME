@@ -1,0 +1,13 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {mkdtemp,rm} from "node:fs/promises";
+import {tmpdir} from "node:os";
+import {join} from "node:path";
+import {verify,review} from "./review.mjs";
+import {studio} from "./server.mjs";
+const source="The delivery deadline is Friday. The budget is 500 dollars.";
+const input={objective:"Review requirements",source,model:"fixture",roles:["research","review"],concurrency:2};
+const result={answer:JSON.stringify({findings:[{quote:"The delivery deadline is Friday.",finding:"Deadline stated."}]})};
+test("independent exact quote check rejects fabricated text",()=>{assert.equal(verify(result.answer,source).ok,true);assert.equal(verify(result.answer,"different").ok,false);assert.equal(verify("bad",source).ok,false)});
+test("repair and durable replay",async()=>{const dir=await mkdtemp(join(tmpdir(),"wc-review-"));let calls=0;try{const r=await review(input,dir,async()=>++calls===1?{answer:"bad"}:result);assert.equal(r.status,"quotes_verified");assert.equal(calls,3);assert.equal((await review(input,dir,async()=>{throw Error("unexpected")})).fingerprint,r.fingerprint)}finally{await rm(dir,{recursive:true,force:true})}});
+test("HTTP studio lifecycle with explicit provider fixture",async()=>{const root=await mkdtemp(join(tmpdir(),"wc-studio-"));const s=await studio({root,port:0,provider:{models:async()=>[{name:"fixture",bytes:1}],call:async()=>result}});try{const headers={"x-wildcrew-session":s.key,origin:s.origin,"content-type":"application/json"};assert.equal((await fetch(s.origin+"/api/models")).status,403);assert.equal((await fetch(s.origin+"/")).status,200);const r=await fetch(s.origin+"/api/missions",{method:"POST",headers,body:JSON.stringify(input)});assert.equal(r.status,202);const {id}=await r.json();let state;for(let i=0;i<100;i++){state=await (await fetch(s.origin+"/api/missions/"+id,{headers})).json();if(state.report)break;await new Promise(r=>setTimeout(r,20))}assert.equal(state.report.status,"quotes_verified");assert.equal(state.report.findings.length,2)}finally{await new Promise(r=>s.server.close(r));await rm(root,{recursive:true,force:true})}});

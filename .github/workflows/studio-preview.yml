@@ -1,0 +1,28 @@
+name: Publish Studio development preview
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/studio-preview.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node --test wildcrew/crew.test.mjs wildcrew/extensions/wildcrew-context/bounded.test.mjs wildcrew/studio/studio.test.mjs
+      - run: |
+          mkdir -p dist
+          git archive --format=tar.gz --prefix=WildCrew-Studio/ --output=dist/WildCrew-Studio-v0.2.0.tar.gz HEAD wildcrew
+          cd dist
+          sha256sum WildCrew-Studio-v0.2.0.tar.gz > SHA256SUMS
+      - name: Publish preview
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view wildcrew-dev-v0.2.0 >/dev/null 2>&1; then exit 0; fi
+          gh release create wildcrew-dev-v0.2.0 dist/WildCrew-Studio-v0.2.0.tar.gz dist/SHA256SUMS --target "$GITHUB_SHA" --prerelease --title 'WildCrew Studio v0.2.0' --notes 'Local browser workspace for actual document review through existing Ollama. Requires Node 22+ and installed Ollama model. Verified quote/schema checks, bounded repair, local history and JSON export. CI uses provider fixtures. No native binary, target hardware qualification, or full upstream history import claimed.'

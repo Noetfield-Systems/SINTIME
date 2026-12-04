@@ -1,0 +1,7 @@
+# WildCrew Studio 0.2 — local document review
+
+A practical browser-based desktop workspace, not a native desktop binary. Start with Node.js 22+ and your existing Ollama service: run bash wildcrew/start-studio.sh and open http://127.0.0.1:18808. Select an installed model, paste a document and choose specialists. Real local native /api/chat calls, schema-constrained findings, independent exact-quote validation, one bounded repair per invalid result, durable receipts, history and JSON export. No cloud fallback. The UI never needs a provider credential. The server is loopback-only, checks origin and session token, limits input and serializes missions. A different loaded model is not unloaded automatically.
+
+Use 1 concurrent request initially. Increase only after local measurement. This workflow uses the existing crew client and a narrow native Ollama provider; upstream Gateway/agent tools remain separate and are not claimed integrated here. Quote checks do not validate truth. Source is saved locally under ~/.wildcrew/studio. Do not paste sensitive documents unless authorized. If a hard restart leaves run.lock, verify old process stopped and reconcile before manually clearing the lock; uncertain tasks are never blindly replayed. No background process is installed. Close terminal with Ctrl+C.
+
+Run node --test wildcrew/studio/studio.test.mjs. CI uses a provider fixture, not actual inference. On your Mac use the app with the installed Qwen model and export the resulting report. Actual inference and throughput remain to be measured on target hardware.

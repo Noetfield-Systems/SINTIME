@@ -13,5 +13,5 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "24"
-      - run: node --test wildcrew/crew.test.mjs wildcrew/extensions/wildcrew-context/bounded.test.mjs
+      - run: node --test wildcrew/crew.test.mjs wildcrew/extensions/wildcrew-context/bounded.test.mjs wildcrew/studio/studio.test.mjs
       - run: node --check wildcrew/benchmark.mjs && node --check wildcrew/extensions/wildcrew-context/index.mjs && bash -n wildcrew/import-upstream.sh && bash -n wildcrew/sync-upstream.sh
