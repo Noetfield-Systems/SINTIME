@@ -17,7 +17,7 @@ export function verify(answer,source){
  return {ok:true,findings:v.findings.map(({quote,finding})=>({quote,finding,offset:source.indexOf(quote)}))};
 }
 async function store(path,data){
- const tmp=path+"."+randomUUID(),f=await open(tmp,"wx",0o600);try{await f.writeFile(JSON.stringify(data,null,2));await f.sync()}finally{await f.close()}await rename(tmp,path);
+ const tmp=path+"."+randomUUID(),f=await open(tmp,"wx",0o600);try{await f.writeFile(JSON.stringify(data,null,2));await f.sync()}finally{await f.close()}await rename(tmp,path);const d=await open(join(path,".."),"r");try{await d.sync()}finally{await d.close()}
 }
 export async function review(input,dir,call){
  const x=contract(input);await mkdir(dir,{recursive:true,mode:0o700});

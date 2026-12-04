@@ -1,6 +1,8 @@
 # WildCrew — Intelligence Unleashed
 Your agents. Your machine. Your rules.
 
+Start the standalone local document-review workspace: `bash wildcrew/start-studio.sh`, then open http://127.0.0.1:18808. See [Studio guide](STUDIO.md). Uses your installed Ollama model, no Gateway required for this bounded workflow.
+
 Development candidate: OpenClaw source import pending. MIT context extension, local Gateway client, and hardware probe are source code; no release binary or live multi-agent acceptance is claimed.
 
 ## Upstream

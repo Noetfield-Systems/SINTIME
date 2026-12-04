@@ -23,9 +23,24 @@ export async function gatewayCall({port,token,agent,session,prompt,model}){
  if(typeof answer!=="string"||!answer.trim()||answer.length>64000)throw Error("invalid result");
  return {answer,responseId:p.id??null,usage:p.usage??null};
 }
+// A live process retains exclusive ownership; stale PID-marked locks can be
+// reconciled on restart. Ambiguous legacy locks require explicit inspection.
+async function acquireLock(lock){
+ const claim=async()=>{const fd=await open(lock,"wx",0o600);try{await fd.writeFile(JSON.stringify({pid:process.pid}));await fd.sync();return fd}catch(e){await fd.close();await unlink(lock);throw e}};
+ try{return await claim()}catch(e){if(e.code!=="EEXIST")throw e}
+ const guard=lock+".recover",gate=await open(guard,"wx",0o600);
+ try{
+  let record;
+  try{record=JSON.parse(await readFile(lock,"utf8"))}catch(e){if(e.code==="ENOENT")return await claim();throw Error("Unmarked lock requires manual reconciliation")}
+  if(!Number.isSafeInteger(record.pid)||record.pid<1)throw Error("Invalid lock owner");
+  try{process.kill(record.pid,0);throw Error("Mission still owned by a live process")}catch(e){if(e.code!=="ESRCH")throw e}
+  // The stale owner is absent; recovery contenders share the guard.
+  await unlink(lock);return await claim();
+ }finally{await gate.close();await unlink(guard)}
+}
 export async function run(spec,dir,call){
  validate(spec);await mkdir(dir,{recursive:true,mode:0o700});
- const lock=join(dir,"run.lock"),fd=await open(lock,"wx",0o600);
+ const lock=join(dir,"run.lock"),fd=await acquireLock(lock);
  const path=join(dir,"mission.json"),fingerprint=digest(JSON.stringify(spec));
  let state;
  async function save(){const tmp=join(dir,".state-"+randomUUID()),f=await open(tmp,"wx",0o600);try{await f.writeFile(JSON.stringify(state,null,2));await f.sync()}finally{await f.close()}await rename(tmp,path);const d=await open(dir,"r");try{await d.sync()}finally{await d.close()}}

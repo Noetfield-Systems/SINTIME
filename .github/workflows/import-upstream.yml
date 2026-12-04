@@ -1,0 +1,22 @@
+name: Import pinned upstream history
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/import-upstream.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: upstream-import
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Preserve ancestry on separate branch
+        run: |
+          git config user.name 'WildCrew upstream import'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          bash wildcrew/import-upstream.sh

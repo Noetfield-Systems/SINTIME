@@ -4,7 +4,7 @@ import {writeFile} from "node:fs/promises";
 import {execFileSync} from "node:child_process";
 import os from "node:os";
 const model=process.argv[2],max=Number(process.argv[3]??1);
-if(!model||![1,2,4,8].includes(max)||/cloud|\/|https?:/i.test(model))throw Error("Usage: node benchmark.mjs EXACT_LOCAL_MODEL 1|2|4|8");
+if(!model||![1,2,4,8].includes(max)||/cloud|https?:/i.test(model))throw Error("Usage: node benchmark.mjs EXACT_LOCAL_MODEL 1|2|4|8");
 const url="http://127.0.0.1:11434";
 async function call(path,body){
  const r=await fetch(url+path,{method:body?"POST":"GET",...(body?{headers:{"content-type":"application/json"},body:JSON.stringify(body)}:{}),redirect:"error",signal:AbortSignal.timeout(180000)});
@@ -19,7 +19,7 @@ const opts={num_ctx:4096,num_predict:192,temperature:0};
 async function generation(i){
  const start=performance.now(),times=[];let last;
  try{
-  const r=await call("/api/chat",{model,stream:true,options:opts,messages:[{role:"user",content:"Write 40 numbered distinct short sentences about deterministic software testing. Begin immediately. Request "+i}]});
+  const r=await call("/api/chat",{model,stream:true,think:false,keep_alive:"10m",options:opts,messages:[{role:"user",content:"Write 40 numbered distinct short sentences about deterministic software testing. Begin immediately. Request "+i}]});
   const reader=r.body.pipeThrough(new TextDecoderStream()).getReader();let pending="";
   while(true){const {done,value}=await reader.read();if(done)break;pending+=value;let p;while((p=pending.indexOf("\n"))>=0){const line=pending.slice(0,p);pending=pending.slice(p+1);if(!line.trim())continue;const e=JSON.parse(line);if(e.error)throw Error("stream error");if(e.message?.content||e.message?.thinking)times.push(performance.now());if(e.done)last=e}}
   if(pending.trim()){const e=JSON.parse(pending);if(e.done)last=e}
@@ -29,7 +29,7 @@ async function generation(i){
 }
 async function toolProbe(i){
  try{
-  const p=await (await call("/api/chat",{model,stream:false,options:{...opts,num_predict:128},messages:[{role:"user",content:"Call record_check exactly once with integer value "+i+". Do not answer in prose."}],tools:[{type:"function",function:{name:"record_check",description:"Record integer check",parameters:{type:"object",properties:{value:{type:"integer"}},required:["value"],additionalProperties:false}}}]})).json();
+  const p=await (await call("/api/chat",{model,stream:false,think:false,keep_alive:"10m",options:{...opts,num_predict:128},messages:[{role:"user",content:"Call record_check exactly once with integer value "+i+". Do not answer in prose."}],tools:[{type:"function",function:{name:"record_check",description:"Record integer check",parameters:{type:"object",properties:{value:{type:"integer"}},required:["value"],additionalProperties:false}}}]})).json();
   const calls=p.message?.tool_calls??[],f=calls[0]?.function;
   return {ok:calls.length===1&&f?.name==="record_check"&&f.arguments?.value===i&&Object.keys(f.arguments).length===1};
  }catch(e){return {ok:false,error:e.name}}
