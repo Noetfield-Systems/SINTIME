@@ -20,21 +20,38 @@ test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" = com.
 test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleName' "$plist")" = WildCrew
 test "$(/usr/libexec/PlistBuddy -c 'Print :LSEnvironment:OPENCLAW_PROFILE' "$plist")" = wildcrew
 test -x "$app/Contents/MacOS/OpenClaw"
+test "$(lipo -archs "$app/Contents/MacOS/OpenClaw")" = arm64
+test -x "$app/Contents/MacOS/openclaw-mac"
+test -x "$app/Contents/Resources/runtime/bin/bun"
+test "$(/usr/libexec/PlistBuddy -c 'Print :SUEnableAutomaticChecks' "$plist")" = false
 test -z "$(/usr/libexec/PlistBuddy -c 'Print :SUFeedURL' "$plist")"
 codesign --verify --deep --strict "$app"
 mkdir -p "$here/output"
 stage="$(mktemp -d)"
-trap 'rm -rf "$stage"' EXIT
+mount=""
+cleanup() {
+  if [[ -n "$mount" ]]; then
+    if /sbin/mount | grep -Fq " on $mount ("; then
+      hdiutil detach "$mount" || hdiutil detach -force "$mount" || true
+    fi
+    rmdir "$mount" || true
+  fi
+  rm -rf "$stage"
+}
+trap cleanup EXIT
 ditto "$app" "$stage/WildCrew.app"
 cp LICENSE "$stage/UPSTREAM-LICENSE.txt"
 ln -s /Applications "$stage/Applications"
 dmg="$here/output/WildCrew-Desktop-0.5.0-arm64.dmg"
+rm -f "$dmg" "$here/output/SHA256SUMS"
 hdiutil create -volname WildCrew -srcfolder "$stage" -format UDZO "$dmg"
 hdiutil verify "$dmg"
 mount="$(mktemp -d)"
 hdiutil attach -readonly -nobrowse -mountpoint "$mount" "$dmg" >/dev/null
 codesign --verify --deep --strict "$mount/WildCrew.app"
-test -L "$mount/Applications"
+test "$(readlink "$mount/Applications")" = /Applications
+test "$(lipo -archs "$mount/WildCrew.app/Contents/MacOS/OpenClaw")" = arm64
 hdiutil detach "$mount"
 rmdir "$mount"
-(cd "$here/output" && shasum -a 256 WildCrew-Desktop-0.5.0-arm64.dmg > SHA256SUMS)
+mount=""
+(cd "$here/output" && shasum -a 256 WildCrew-Desktop-0.5.0-arm64.dmg > SHA256SUMS && shasum -a 256 -c SHA256SUMS)
