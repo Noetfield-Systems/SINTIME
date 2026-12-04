@@ -1,0 +1,16 @@
+{
+  "objective": "Review a software feature proposal",
+  "concurrency": 1,
+  "tasks": [
+    {
+      "id": "analysis",
+      "agent": "research",
+      "instruction": "Identify three requirements and uncertainties."
+    },
+    {
+      "id": "critique",
+      "agent": "review",
+      "instruction": "Identify three failure modes and acceptance checks."
+    }
+  ]
+}

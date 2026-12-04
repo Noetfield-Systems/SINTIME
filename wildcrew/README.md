@@ -1,5 +1,14 @@
 # WildCrew — Intelligence Unleashed
-
 Your agents. Your machine. Your rules.
 
-This is the public downstream staging area. Upstream OpenClaw v2026.12.2 is pinned at `8c9b2cb02e839b61a73c9ed0c605fb02f49f51c7`; its full history has not yet been imported. No runnable distribution is claimed until upstream import and build are verified.
+Development candidate: OpenClaw source import pending. MIT context extension, local Gateway client, and hardware probe are source code; no release binary or live multi-agent acceptance is claimed.
+
+## Upstream
+Full clone, run bash wildcrew/import-upstream.sh, merge resulting branch without squash/rebase. The import may be large. For subsequent reviewed releases use bash wildcrew/sync-upstream.sh vYYYY.MM.DD. Preserve root LICENSE and never push private workspaces.
+
+## macOS / Linux
+After import use upstream Node >=24.16 <25 or >=26.1 and pnpm 12.15.0, pnpm install --frozen-lockfile, pnpm build. Use dedicated --profile wildcrew and unused loopback port (18799). Follow upstream onboarding, configure only a local Ollama model with native base URL (no /v1), no cloud fallbacks, explicit research and review agents with separate workspaces and least-privilege tools. Enable authenticated loopback chatCompletions. Install context plugin from wildcrew/extensions/wildcrew-context and select plugins.slots.contextEngine=wildcrew-context. Never copy production credentials.
+
+Run node --test wildcrew/crew.test.mjs wildcrew/extensions/wildcrew-context/bounded.test.mjs. Run node wildcrew/benchmark.mjs EXACT_INSTALLED_MODEL 1, then 2, 4, 8 if preceding stages pass. Set WILDCREW_GATEWAY_TOKEN privately, WILDCREW_MODEL=ollama/EXACT_INSTALLED_MODEL, and run node wildcrew/crew.mjs wildcrew/example-mission.json ./local-mission-state.
+
+The client collects advisory results, not independent verification. It resumes undispatched work and never automatically replays uncertain gateway effects. If run.lock remains after interruption, verify the original process stopped and reconcile the gateway session before removing lock. No autonomous Head Agent or native desktop package yet. CI fixtures do not count as model runs.

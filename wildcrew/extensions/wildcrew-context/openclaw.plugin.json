@@ -1,0 +1,13 @@
+{
+  "id": "wildcrew-context",
+  "name": "WildCrew bounded context",
+  "kind": "context-engine",
+  "contextEngineIds": [
+    "wildcrew-context"
+  ],
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {}
+  }
+}

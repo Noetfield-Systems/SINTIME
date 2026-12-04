@@ -1,0 +1,11 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {boundedHistory} from "./bounded.mjs";
+test("empty",()=>assert.ok((()=>boundedHistory([],1000).messages.length===0)()));
+test("whole turns",()=>assert.ok((()=>{const a=[{role:"user",content:"old".repeat(400)},{role:"assistant",content:[{type:"toolCall",id:"a",name:"read",arguments:{}}]},{role:"toolResult",toolCallId:"a",content:"result"},{role:"user",content:"recent"},{role:"assistant",content:"ok"}];const r=boundedHistory(a,600);return r.messages.length===2&&r.messages[0]===a[3]&&r.estimatedTokens<=330})()));
+test("tool pair retained",()=>assert.ok((()=>boundedHistory([{role:"user",content:"task"},{role:"assistant",content:[{type:"toolCall",id:"a",name:"read",arguments:{}}]},{role:"toolResult",toolCallId:"a",content:"ok"}],2000).messages.length===3)()));
+test("prefix preserved",()=>assert.ok((()=>{const a=[{role:"system",content:"required"},{role:"user",content:"x".repeat(1000)},{role:"user",content:"recent"}];const r=boundedHistory(a,600);return r.messages.length===2&&r.messages[0]===a[0]&&r.messages[1]===a[2]})()));
+test("overflow explicit",()=>assert.ok((()=>{try{boundedHistory([{role:"system",content:"x".repeat(900)}],100);return false}catch{return true}})()));
+test("unicode budget",()=>assert.ok((()=>boundedHistory([{role:"user",content:"界".repeat(200)}],400).messages.length===0)()));
+test("no mutation",()=>assert.ok((()=>{const a=[{role:"user",content:"x".repeat(900)},{role:"user",content:"y"}];const b=JSON.stringify(a);boundedHistory(a,200);return JSON.stringify(a)===b})()));
+test("deterministic",()=>assert.ok((()=>{const a=[{role:"user",content:"a"},{role:"assistant",content:"b"}];return JSON.stringify(boundedHistory(a,1000))===JSON.stringify(boundedHistory(a,1000))})()));
