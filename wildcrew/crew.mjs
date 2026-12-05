@@ -71,7 +71,7 @@ export async function run(spec,dir,call){
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
  const [specPath,dir]=process.argv.slice(2);if(!specPath||!dir)throw Error("Usage: node crew.mjs mission.json state-directory");
  const spec=JSON.parse(await readFile(specPath,"utf8"));
- const state=await run(spec,resolve(dir),args=>gatewayCall({...args,port:Number(process.env.WILDCREW_PORT??18799),token:process.env.WILDCREW_GATEWAY_TOKEN,model:process.env.WILDCREW_MODEL}));
+ const state=await run(spec,resolve(dir),args=>gatewayCall({...args,port:Number(process.env.WILDCREW_PORT??30728),token:process.env.WILDCREW_GATEWAY_TOKEN,model:process.env.WILDCREW_MODEL}));
  console.log(JSON.stringify({id:state.id,status:state.status,tasks:Object.fromEntries(Object.entries(state.tasks).map(([k,v])=>[k,v.status]))}));
  if(state.status!=="results_collected")process.exitCode=1;
 }
